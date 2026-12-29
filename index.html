@@ -12,6 +12,10 @@
 <button id="toggle" onclick="toggleAnswer()"></button>
 <small> This setting is saved here. Your webhook server must also be running and connected to the number for real calls to be answered.</small></div>
 
+<div class="card"><h2>Free Auto-Answer (this phone)</h2><p class="status" id="freeStatus"></p>
+<button id="freeToggle" onclick="toggleFree()"></button>
+<p class="warn">Free, no virtual number needed. When ON, this phone answers incoming calls after 3 seconds and plays the Tamil greeting on speakerphone. Needs call permissions (allow them when asked). May not work on all phones/Android versions, and the caller hears the greeting through the speaker — it is not a full AI conversation.</p></div>
+
 <div class="card"><h2>Greeting</h2>
 <label for="lang">Greeting language</label><select id="lang"><option value="ta-IN">Tamil</option><option value="en-IN">English</option></select>
 <label for="greetingTa">Tamil greeting</label><textarea id="greetingTa" rows="3"></textarea>
@@ -26,7 +30,7 @@
 </main><script>
 const $=id=>document.getElementById(id);
 const defaults={number:'',autoAnswer:true,lang:'ta-IN',greetingTa:'வணக்கம்! நான் உங்கள் AI உதவியாளர். தயவுசெய்து உங்கள் பெயரையும் செய்தியையும் சொல்லுங்கள்.',greetingEn:'Hello! I am your AI assistant. Please say your name and your message.',log:[]};
-let s={...defaults,...JSON.parse(localStorage.getItem('aiCallAgent')||'{}')};
+let s={...defaults,freeAuto:false,...JSON.parse(localStorage.getItem('aiCallAgent')||'{}')};
 function save(){localStorage.setItem('aiCallAgent',JSON.stringify(s));render()}
 function render(){$('number').value=s.number;$('numberStatus').textContent=s.number?('Status: Connected number saved — '+s.number):'Status: Not connected yet';
 $('answerStatus').textContent='Auto-answer is '+(s.autoAnswer?'ON':'OFF');$('toggle').textContent=s.autoAnswer?'Turn OFF':'Turn ON';$('toggle').className=s.autoAnswer?'off':'';
@@ -34,12 +38,14 @@ $('lang').value=s.lang;$('greetingTa').value=s.greetingTa;$('greetingEn').value=
 $('log').innerHTML=s.log.length?s.log.map(m=>`<div><b>${m.from}</b> <small>${m.time}</small><br>${m.text}</div>`).join(''):'<p>No caller messages yet.</p>'}
 function saveNumber(){s.number=$('number').value.trim();save();alert(s.number?'Number saved on this device.':'Number cleared.')}
 function toggleAnswer(){s.autoAnswer=!s.autoAnswer;save()}
+function renderFree(){const on=window.AndroidAgent?AndroidAgent.isFreeAutoAnswer():!!s.freeAuto;s.freeAuto=on;$('freeStatus').textContent='Free auto-answer is '+(on?'ON':'OFF');$('freeToggle').textContent=on?'Turn OFF':'Turn ON';$('freeToggle').className=on?'off':''}
+function toggleFree(){const on=!s.freeAuto;s.freeAuto=on;localStorage.setItem('aiCallAgent',JSON.stringify(s));if(window.AndroidAgent)AndroidAgent.setFreeAutoAnswer(on);renderFree()}
 function saveGreeting(){s.lang=$('lang').value;s.greetingTa=$('greetingTa').value;s.greetingEn=$('greetingEn').value;save();alert('Greeting saved.')}
 function testVoice(){saveGreetingSilent();const a=$('voiceAudio'),st=$('voiceStatus');a.src=s.lang.startsWith('ta')?'greeting-ta.mp3':'greeting-en.mp3';st.textContent='Playing…';a.onended=()=>st.textContent='Done.';a.onerror=()=>st.textContent='Error: voice file could not play.';const p=a.play();if(p)p.catch(e=>{st.textContent='Error: '+e.message})}
 function saveGreetingSilent(){s.lang=$('lang').value;s.greetingTa=$('greetingTa').value;s.greetingEn=$('greetingEn').value;localStorage.setItem('aiCallAgent',JSON.stringify(s))}
 function addDemo(){s.log.unshift({from:'Test caller',time:new Date().toLocaleString(),text:'This is a test caller message.'});save()}
 function clearLog(){s.log=[];save()}
-render();
+render();renderFree();
 let deferred;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('install').style.display='block'});
 $('install').onclick=()=>deferred&&deferred.prompt();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('service-worker.js');
