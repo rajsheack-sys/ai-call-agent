@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Call Agent</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><meta name="theme-color" content="#0f766e">
+<style>body{font-family:system-ui,sans-serif;margin:0;background:#0d1b2a;color:#eef6f6}main{max-width:640px;margin:auto;padding:20px}h1{margin:.2em 0}.card{background:#16283c;border-radius:16px;padding:18px;margin:14px 0}label{display:block;margin:12px 0 6px;font-weight:600}input,textarea,select{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #35506b;background:#0d1b2a;color:#fff;font-size:16px}button{background:#0f766e;color:#fff;border:0;padding:13px 18px;border-radius:12px;font-size:16px;margin:8px 6px 0 0;cursor:pointer}.off{background:#475569}.status{font-size:18px}.warn{background:#3b2f13;padding:12px;border-radius:12px}.log div{border-top:1px solid #35506b;padding:10px 0}small{color:#b7c9d6}</style></head>
+<body><main><h1>🤖 AI Call Agent</h1><p>Your AI answers calls on your separate AI number, speaks your greeting, and saves the caller's message.</p>
+
+<div class="card"><h2>AI Call Number</h2><p class="status" id="numberStatus">Status: Not connected yet</p>
+<p class="warn">No number is created automatically. Buy a virtual number from a telephony provider (for example Twilio or Exotel), connect it to the webhook server in this project, then paste that number here.</p>
+<label for="number">Purchased virtual number</label><input id="number" placeholder="+91 XXXXX XXXXX" inputmode="tel">
+<button onclick="saveNumber()">Save Number</button></div>
+
+<div class="card"><h2>Auto-Answer</h2><p class="status" id="answerStatus"></p>
+<button id="toggle" onclick="toggleAnswer()"></button>
+<small> This setting is saved here. Your webhook server must also be running and connected to the number for real calls to be answered.</small></div>
+
+<div class="card"><h2>Greeting</h2>
+<label for="lang">Greeting language</label><select id="lang"><option value="ta-IN">Tamil</option><option value="en-IN">English</option></select>
+<label for="greetingTa">Tamil greeting</label><textarea id="greetingTa" rows="3"></textarea>
+<label for="greetingEn">English greeting</label><textarea id="greetingEn" rows="3"></textarea>
+<button onclick="saveGreeting()">Save Greeting</button><button onclick="testVoice()">▶ Test AI Voice</button></div>
+
+<div class="card"><h2>Caller Messages</h2><div class="log" id="log"></div>
+<button class="off" onclick="addDemo()">Add Test Message</button><button class="off" onclick="clearLog()">Clear Log</button>
+<p><small>Real caller messages arrive through your webhook server. This log is saved on this device.</small></p></div>
+<button id="install" style="display:none">Install App</button>
+</main><script>
+const $=id=>document.getElementById(id);
+const defaults={number:'',autoAnswer:true,lang:'ta-IN',greetingTa:'வணக்கம்! நான் உங்கள் AI உதவியாளர். தயவுசெய்து உங்கள் பெயரையும் செய்தியையும் சொல்லுங்கள்.',greetingEn:'Hello! I am your AI assistant. Please say your name and your message.',log:[]};
+let s={...defaults,...JSON.parse(localStorage.getItem('aiCallAgent')||'{}')};
+function save(){localStorage.setItem('aiCallAgent',JSON.stringify(s));render()}
+function render(){$('number').value=s.number;$('numberStatus').textContent=s.number?('Status: Connected number saved — '+s.number):'Status: Not connected yet';
+$('answerStatus').textContent='Auto-answer is '+(s.autoAnswer?'ON':'OFF');$('toggle').textContent=s.autoAnswer?'Turn OFF':'Turn ON';$('toggle').className=s.autoAnswer?'off':'';
+$('lang').value=s.lang;$('greetingTa').value=s.greetingTa;$('greetingEn').value=s.greetingEn;
+$('log').innerHTML=s.log.length?s.log.map(m=>`<div><b>${m.from}</b> <small>${m.time}</small><br>${m.text}</div>`).join(''):'<p>No caller messages yet.</p>'}
+function saveNumber(){s.number=$('number').value.trim();save();alert(s.number?'Number saved on this device.':'Number cleared.')}
+function toggleAnswer(){s.autoAnswer=!s.autoAnswer;save()}
+function saveGreeting(){s.lang=$('lang').value;s.greetingTa=$('greetingTa').value;s.greetingEn=$('greetingEn').value;save();alert('Greeting saved.')}
+function testVoice(){saveGreetingSilent();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(s.lang.startsWith('ta')?s.greetingTa:s.greetingEn);u.lang=s.lang;u.rate=.95;speechSynthesis.speak(u)}
+function saveGreetingSilent(){s.lang=$('lang').value;s.greetingTa=$('greetingTa').value;s.greetingEn=$('greetingEn').value;localStorage.setItem('aiCallAgent',JSON.stringify(s))}
+function addDemo(){s.log.unshift({from:'Test caller',time:new Date().toLocaleString(),text:'This is a test caller message.'});save()}
+function clearLog(){s.log=[];save()}
+render();
+let deferred;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('install').style.display='block'});
+$('install').onclick=()=>deferred&&deferred.prompt();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('service-worker.js');
+</script></body></html>
