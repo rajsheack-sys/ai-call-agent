@@ -14,8 +14,13 @@
 
 <div class="card"><h2>Free Auto-Answer (this phone)</h2><p class="status" id="freeStatus"></p>
 <button id="freeToggle" onclick="toggleFree()"></button>
-<p class="warn">Free, no virtual number needed. When ON, this phone answers incoming calls after 3 seconds and plays the Tamil greeting on speakerphone. Needs call permissions (allow them when asked). May not work on all phones/Android versions, and the caller hears the greeting through the speaker — it is not a full AI conversation.</p></div>
+<p class="warn">Free, no virtual number needed. When ON, this phone answers incoming calls after 1 second, plays the Tamil greeting asking the caller's name and purpose on speakerphone, records their reply for 15 seconds, then follows your mode below. Needs call permissions (allow them when asked). Android limits: may not work on all phones/Android versions, caller hears greeting through speaker, recording is via microphone (not direct call audio), and it is not a full AI conversation.</p></div>
 
+<div class="card"><h2>Agent Mode — what after collecting info?</h2>
+<label for="agentMode">Mode</label><select id="agentMode" onchange="saveMode()"><option value="collect_cut">Collect &amp; Cut — save info, then end call</option><option value="connect">Connect to Me — save info, then vibrate/notify me to talk</option></select>
+<label for="instruction">Your instruction to Agent (change anytime)</label><textarea id="instruction" rows="3" placeholder="e.g. Ask name and purpose. If urgent, connect to me."></textarea>
+<button onclick="saveMode()">Save Mode &amp; Instruction</button><p class="status" id="modeStatus"></p>
+<small>Muse sets everything up; you only manage mode and instruction here.</small></div>
 <div class="card"><h2>Greeting</h2>
 <label for="lang">Greeting language</label><select id="lang"><option value="ta-IN">Tamil</option><option value="en-IN">English</option></select>
 <label for="greetingTa">Tamil greeting</label><textarea id="greetingTa" rows="3"></textarea>
@@ -30,7 +35,7 @@
 </main><script>
 const $=id=>document.getElementById(id);
 const defaults={number:'',autoAnswer:true,lang:'ta-IN',greetingTa:'வணக்கம்! நான் உங்கள் AI உதவியாளர். தயவுசெய்து உங்கள் பெயரையும் செய்தியையும் சொல்லுங்கள்.',greetingEn:'Hello! I am your AI assistant. Please say your name and your message.',log:[]};
-let s={...defaults,freeAuto:false,...JSON.parse(localStorage.getItem('aiCallAgent')||'{}')};
+let s={...defaults,freeAuto:false,agentMode:'collect_cut',instruction:'',...JSON.parse(localStorage.getItem('aiCallAgent')||'{}')};
 function save(){localStorage.setItem('aiCallAgent',JSON.stringify(s));render()}
 function render(){$('number').value=s.number;$('numberStatus').textContent=s.number?('Status: Connected number saved — '+s.number):'Status: Not connected yet';
 $('answerStatus').textContent='Auto-answer is '+(s.autoAnswer?'ON':'OFF');$('toggle').textContent=s.autoAnswer?'Turn OFF':'Turn ON';$('toggle').className=s.autoAnswer?'off':'';
@@ -44,8 +49,12 @@ function saveGreeting(){s.lang=$('lang').value;s.greetingTa=$('greetingTa').valu
 function testVoice(){saveGreetingSilent();const a=$('voiceAudio'),st=$('voiceStatus');a.src=s.lang.startsWith('ta')?'greeting-ta.mp3':'greeting-en.mp3';st.textContent='Playing…';a.onended=()=>st.textContent='Done.';a.onerror=()=>st.textContent='Error: voice file could not play.';const p=a.play();if(p)p.catch(e=>{st.textContent='Error: '+e.message})}
 function saveGreetingSilent(){s.lang=$('lang').value;s.greetingTa=$('greetingTa').value;s.greetingEn=$('greetingEn').value;localStorage.setItem('aiCallAgent',JSON.stringify(s))}
 function addDemo(){s.log.unshift({from:'Test caller',time:new Date().toLocaleString(),text:'This is a test caller message.'});save()}
-function clearLog(){s.log=[];save()}
-render();renderFree();
+function clearLog(){s.log=[];if(window.AndroidAgent)AndroidAgent.clearCallLog();save()}
+render();renderFree();renderMode();loadNativeLog();
+
+function renderMode(){const m=window.AndroidAgent?AndroidAgent.getMode():(s.agentMode||'collect_cut');const ins=window.AndroidAgent?AndroidAgent.getInstruction():(s.instruction||'');s.agentMode=m;s.instruction=ins;$('agentMode').value=m;$('instruction').value=ins;$('modeStatus').textContent='Mode: '+(m==='connect'?'Connect to Me':'Collect & Cut')}
+function saveMode(){s.agentMode=$('agentMode').value;s.instruction=$('instruction').value;localStorage.setItem('aiCallAgent',JSON.stringify(s));if(window.AndroidAgent){AndroidAgent.setMode(s.agentMode);AndroidAgent.setInstruction(s.instruction);AndroidAgent.requestPermissions()}renderMode();alert('Saved. Agent will follow this instruction.')}
+function loadNativeLog(){if(!window.AndroidAgent)return;try{const n=JSON.parse(AndroidAgent.getCallLog()||'[]');if(n.length){s.log=n.concat(s.log.filter(x=>x.from==='Test caller'));render()}}catch(e){}}
 let deferred;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('install').style.display='block'});
 $('install').onclick=()=>deferred&&deferred.prompt();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('service-worker.js');
