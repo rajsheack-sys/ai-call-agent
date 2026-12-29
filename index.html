@@ -16,7 +16,8 @@
 <label for="lang">Greeting language</label><select id="lang"><option value="ta-IN">Tamil</option><option value="en-IN">English</option></select>
 <label for="greetingTa">Tamil greeting</label><textarea id="greetingTa" rows="3"></textarea>
 <label for="greetingEn">English greeting</label><textarea id="greetingEn" rows="3"></textarea>
-<button onclick="saveGreeting()">Save Greeting</button><button onclick="testVoice()">▶ Test AI Voice</button></div>
+<button onclick="saveGreeting()">Save Greeting</button><button onclick="testVoice()">▶ Test AI Voice</button>
+<p class="status" id="voiceStatus"></p><audio id="voiceAudio" preload="auto"></audio></div>
 
 <div class="card"><h2>Caller Messages</h2><div class="log" id="log"></div>
 <button class="off" onclick="addDemo()">Add Test Message</button><button class="off" onclick="clearLog()">Clear Log</button>
@@ -34,7 +35,7 @@ $('log').innerHTML=s.log.length?s.log.map(m=>`<div><b>${m.from}</b> <small>${m.t
 function saveNumber(){s.number=$('number').value.trim();save();alert(s.number?'Number saved on this device.':'Number cleared.')}
 function toggleAnswer(){s.autoAnswer=!s.autoAnswer;save()}
 function saveGreeting(){s.lang=$('lang').value;s.greetingTa=$('greetingTa').value;s.greetingEn=$('greetingEn').value;save();alert('Greeting saved.')}
-function testVoice(){saveGreetingSilent();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(s.lang.startsWith('ta')?s.greetingTa:s.greetingEn);u.lang=s.lang;u.rate=.95;speechSynthesis.speak(u)}
+function testVoice(){saveGreetingSilent();const a=$('voiceAudio'),st=$('voiceStatus');a.src=s.lang.startsWith('ta')?'greeting-ta.mp3':'greeting-en.mp3';st.textContent='Playing…';a.onended=()=>st.textContent='Done.';a.onerror=()=>st.textContent='Error: voice file could not play.';const p=a.play();if(p)p.catch(e=>{st.textContent='Error: '+e.message})}
 function saveGreetingSilent(){s.lang=$('lang').value;s.greetingTa=$('greetingTa').value;s.greetingEn=$('greetingEn').value;localStorage.setItem('aiCallAgent',JSON.stringify(s))}
 function addDemo(){s.log.unshift({from:'Test caller',time:new Date().toLocaleString(),text:'This is a test caller message.'});save()}
 function clearLog(){s.log=[];save()}
