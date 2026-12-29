@@ -1,20 +1,11 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Agent</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><meta name="theme-color" content="#0f766e">
 <style>body{font-family:system-ui,sans-serif;margin:0;background:#0d1b2a;color:#eef6f6}main{max-width:640px;margin:auto;padding:20px}h1{margin:.2em 0}.card{background:#16283c;border-radius:16px;padding:18px;margin:14px 0}label{display:block;margin:12px 0 6px;font-weight:600}input,textarea,select{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #35506b;background:#0d1b2a;color:#fff;font-size:16px}button{background:#0f766e;color:#fff;border:0;padding:13px 18px;border-radius:12px;font-size:16px;margin:8px 6px 0 0;cursor:pointer}.off{background:#475569}.status{font-size:18px}.warn{background:#3b2f13;padding:12px;border-radius:12px}.log div{border-top:1px solid #35506b;padding:10px 0}small{color:#b7c9d6}</style></head>
-<body><main><h1>🤖 Agent</h1><p>Your AI answers calls on your separate AI number, speaks your greeting, and saves the caller's message.</p>
-
-<div class="card"><h2>AI Call Number</h2><p class="status" id="numberStatus">Status: Not connected yet</p>
-<p class="warn">No number is created automatically. Buy a virtual number from a telephony provider (for example Twilio or Exotel), connect it to the webhook server in this project, then paste that number here.</p>
-<label for="number">Purchased virtual number</label><input id="number" placeholder="+91 XXXXX XXXXX" inputmode="tel">
-<button onclick="saveNumber()">Save Number</button></div>
-
-<div class="card"><h2>Auto-Answer</h2><p class="status" id="answerStatus"></p>
-<button id="toggle" onclick="toggleAnswer()"></button>
-<small> This setting is saved here. Your webhook server must also be running and connected to the number for real calls to be answered.</small></div>
+<body><main><h1>🤖 Agent</h1><p>Free on this phone: your AI answers incoming calls, speaks your greeting, collects the caller's name and purpose, and saves the message.</p>
 
 <div class="card"><h2>Free Auto-Answer (this phone)</h2><p class="status" id="freeStatus"></p>
 <button id="freeToggle" onclick="toggleFree()"></button>
-<p class="warn">Free, no virtual number needed. When ON, this phone answers incoming calls after your set delay, speaks your greeting in proper Tamil voice, records their reply for your set seconds, then follows your Instruction Settings below. Needs call permissions (allow them when asked). Android limits: may not work on all phones/Android versions, caller hears greeting through speaker, recording is via microphone (not direct call audio), and it is not a full AI conversation.</p></div>
+<p class="warn">Free on this phone. When ON, this phone answers incoming calls after your set delay, speaks your greeting in proper Tamil voice, records their reply for your set seconds, then follows your Instruction Settings below. Needs call permissions (allow them when asked). Android limits: may not work on all phones/Android versions, caller hears greeting through speaker, recording is via microphone (not direct call audio), and it is not a full AI conversation.</p></div>
 
 <div class="card"><h2>⚙️ Instruction Settings</h2>
 <p><small>உங்கள் விருப்பப்படி instruction கொடுங்கள். Agent அதை உள்வாங்கி அதன்படி செயல்படும். Change anytime, then Save.</small></p>
@@ -29,19 +20,15 @@
 <small>Muse sets everything up; you only manage instruction here. Greeting is spoken in proper Tamil voice.</small></div>
 <div class="card"><h2>Caller Messages</h2><div class="log" id="log"></div>
 <button class="off" onclick="addDemo()">Add Test Message</button><button class="off" onclick="clearLog()">Clear Log</button>
-<p><small>Real caller messages arrive through your webhook server. This log is saved on this device.</small></p></div>
+<p><small>Caller messages are saved on this device.</small></p></div>
 <button id="install" style="display:none">Install App</button>
 </main><script>
 const $=id=>document.getElementById(id);
-const defaults={number:'',autoAnswer:true,lang:'ta-IN',greetingTa:'வணக்கம். நான் கோனின் AI உதவியாளர். உங்கள் பெயரும், எதற்காக அழைத்தீர்கள் என்பதையும் சொல்லுங்கள்.',greetingEn:'Hello! I am your AI assistant. Please say your name and your message.',log:[]};
+const defaults={lang:'ta-IN',greetingTa:'வணக்கம். நான் கோனின் AI உதவியாளர். உங்கள் பெயரும், எதற்காக அழைத்தீர்கள் என்பதையும் சொல்லுங்கள்.',greetingEn:'Hello! I am your AI assistant. Please say your name and your message.',log:[]};
 let s={...defaults,freeAuto:false,agentMode:'collect_cut',instruction:'',greetingText:'வணக்கம். நான் கோனின் AI உதவியாளர். உங்கள் பெயரும், எதற்காக அழைத்தீர்கள் என்பதையும் சொல்லுங்கள்.',answerDelay:1,recordSeconds:15,...JSON.parse(localStorage.getItem('aiCallAgent')||'{}')};
 function save(){localStorage.setItem('aiCallAgent',JSON.stringify(s));render()}
-function render(){$('number').value=s.number;$('numberStatus').textContent=s.number?('Status: Connected number saved — '+s.number):'Status: Not connected yet';
-$('answerStatus').textContent='Auto-answer is '+(s.autoAnswer?'ON':'OFF');$('toggle').textContent=s.autoAnswer?'Turn OFF':'Turn ON';$('toggle').className=s.autoAnswer?'off':'';
-$('lang').value=s.lang;$('greetingText').value=s.greetingText||s.greetingTa;$('answerDelay').value=s.answerDelay??1;$('recordSeconds').value=s.recordSeconds??15;
+function render(){$('lang').value=s.lang;$('greetingText').value=s.greetingText||s.greetingTa;$('answerDelay').value=s.answerDelay??1;$('recordSeconds').value=s.recordSeconds??15;
 $('log').innerHTML=s.log.length?s.log.map(m=>`<div><b>${m.from}</b> <small>${m.time}</small><br>${m.text}</div>`).join(''):'<p>No caller messages yet.</p>'}
-function saveNumber(){s.number=$('number').value.trim();save();alert(s.number?'Number saved on this device.':'Number cleared.')}
-function toggleAnswer(){s.autoAnswer=!s.autoAnswer;save()}
 function renderFree(){const on=window.AndroidAgent?AndroidAgent.isFreeAutoAnswer():!!s.freeAuto;s.freeAuto=on;$('freeStatus').textContent='Free auto-answer is '+(on?'ON':'OFF');$('freeToggle').textContent=on?'Turn OFF':'Turn ON';$('freeToggle').className=on?'off':''}
 function toggleFree(){const on=!s.freeAuto;s.freeAuto=on;localStorage.setItem('aiCallAgent',JSON.stringify(s));if(window.AndroidAgent)AndroidAgent.setFreeAutoAnswer(on);renderFree()}
 function testVoice(){saveSettingsSilent();const a=$('voiceAudio'),st=$('voiceStatus');a.src=s.lang.startsWith('ta')?'greeting-ta.mp3':'greeting-en.mp3';st.textContent='Playing…';a.onended=()=>st.textContent='Done.';a.onerror=()=>st.textContent='Error: voice file could not play.';const p=a.play();if(p)p.catch(e=>{st.textContent='Error: '+e.message})}
