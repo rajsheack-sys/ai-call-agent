@@ -1,4 +1,4 @@
-# AI Call Agent
+# Agent
 
 An installable app + webhook template for an AI agent that answers calls on a **separate AI call number**, speaks a Tamil/English greeting, and records/transcribes the caller's message.
 
@@ -6,7 +6,7 @@ An installable app + webhook template for an AI agent that answers calls on a **
 
 ## What is included
 - `index.html` — installable PWA (English UI): number setup status, auto-answer ON/OFF, Tamil/English greeting settings, caller message log, test AI voice.
-- `AiCallAgent.apk` — Android APK (debug-signed) of the same app.
+- `Agent.apk` — Android APK (debug-signed) of the same app.
 - `server/server.py` — webhook server template (Twilio/Exotel style TwiML), no secrets in code.
 
 ## Steps to make real calls work
